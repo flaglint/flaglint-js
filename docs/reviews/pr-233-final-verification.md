@@ -2,18 +2,20 @@
 
 ## Executive summary
 
-**Decision: APPROVE FOR MERGE**
+**Review status: implementation findings addressed; merge still awaits independent reviewer confirmation.**
 
-All substantive review findings from `@jh125486` are corrected in the code
-controlled by PR #233. Explicit configuration now fails closed, wrapper
-reporting no longer changes static-wrapper risk policy, estimate output no
-longer advertises a zero-hour floor, manual-only migration files are filtered
-before binding checks, and release notes describe the compatibility impact.
+The requested behavior fixes are implemented in PR #233. Explicit
+configuration now fails closed, wrapper reporting preserves static-wrapper
+risk policy, estimate output no longer advertises a zero-hour floor, and
+manual-only migration files are filtered before binding checks. The broader
+`detectedVia` provenance model is deferred to #228; Jacob's acceptance of that
+scope decision is still pending.
 
-The public branch was evaluated at `4f3c0cd5fb140a2f9a5261e926a47b3c3df7f3d2`.
-The final signed-off local code commit evaluated here is
-`596ee86ea3fc12585d3ed77982da4b12f0c5c8fb` with tree
-`bf3f0fcc8f87428091d8ee947504c5c9623f60e8`. It has not been pushed.
+This report was refreshed against PR head
+`11d029159cd2457045ea275dfb8fdfe5b3aefa0e` on 2026-11-21. That commit is
+pushed to `fix/232-real-world-cli-consistency`. This is an implementation
+review record, not an independent approval; the PR remains open and GitHub
+reports a conversation-resolution blocker.
 
 ## Branch and working state
 
@@ -21,8 +23,9 @@ The final signed-off local code commit evaluated here is
 |---|---|---|
 | Branch | PASS | `fix/232-real-world-cli-consistency` |
 | Base | PASS | `origin/main` at `b85599fec7aab9d9af79e018b3e2df3013fc0dd6` |
-| Signed-off correction commits | PASS | `1032fa2`, `466d5b2`, and `596ee86` |
-| Push/merge/release | NOT RUN | Not authorized |
+| PR head | PASS | `11d029159cd2457045ea275dfb8fdfe5b3aefa0e` |
+| Push | PASS | Head is present on `origin/fix/232-real-world-cli-consistency` |
+| Merge/release | NOT RUN | PR remains open; no merge or release performed |
 | Lint | NOT APPLICABLE | Repository has no lint script |
 
 ## Reviewer findings
@@ -33,7 +36,7 @@ The final signed-off local code commit evaluated here is
 | Filesystem failures collapsed into not-found | PASS | ENOENT, EACCES, malformed JSON, schema errors, unsupported providers, and other read errors are distinguished |
 | Static wrappers unexpectedly become high risk | PASS | Only dynamic wrapper calls add the existing high-risk wrapper reason; all wrapper occurrences still count in the summary |
 | Configuration coverage incomplete | PASS | 16 error combinations across scan/audit/validate/migrate plus four valid-config cases and unreadable config |
-| `isWrapper?: true` provenance shape | PASS | Retained as the smallest additive correction; no existing JSON field/call type/fingerprint changed. An always-present cross-pipeline enum is deferred to #228 |
+| `isWrapper?: true` provenance shape | DEFERRED | Retained as the smallest additive correction; no existing JSON field/call type/fingerprint changed. Jacob's acceptance of deferring an always-present cross-pipeline enum to #228 is pending |
 | HTML shows minimum estimate 0h | PASS | Row is emitted only when `minimumHours > 0` |
 | CHANGELOG/ADR 010/Go parity | PASS | Unreleased notes added; exact Go parity obligations recorded without editing the accepted ADR or the Go repository |
 
@@ -126,9 +129,9 @@ schema with a backward-compatible baseline evolution plan.
 |---|---|---|
 | flaglint-go parity implementation | NOT RUN | Separate repository; required follow-up under ADR 010 |
 | Windows unreadable-config permission test | NOT RUN | POSIX permission semantics used; other matrix cases are platform-neutral |
-| Full provenance enum | BLOCKED | Deliberately deferred to #228 shared scanner/ESLint design |
+| Full provenance enum | DEFERRED | Planned for #228 shared scanner/ESLint design; reviewer acceptance of this deferral is pending |
 
-## Draft reviewer responses
+## Reviewer response status
 
 ### Static wrapper risk
 
@@ -136,8 +139,8 @@ schema with a backward-compatible baseline evolution plan.
 > wrapper finding to high risk. The auditor now adds `wrapper usage` as a high
 > reason only for dynamic wrapper calls, preserving the prior policy while the
 > summary still counts every proven wrapper occurrence. The new matrix covers
-> direct/wrapper, static/dynamic, mixed, duplicate-key, and aliased cases. Ready
-> to resolve after the pushed CI run.
+> direct/wrapper, static/dynamic, mixed, duplicate-key, and aliased cases. CI
+> is green on the current head; reviewer confirmation remains pending.
 
 ### Provenance model
 
@@ -146,8 +149,8 @@ schema with a backward-compatible baseline evolution plan.
 > now tested for legacy and aliased import-verified wrappers. An always-present
 > `detectedVia` field across usage and migration inventory belongs with #228's
 > shared detection extraction; expanding the public JSON model in this bug-fix
-> PR would add unnecessary compatibility surface. Ready to resolve as a scoped
-> deferral.
+> PR would add unnecessary compatibility surface. This is a proposed scoped
+> deferral; Jacob's confirmation is still pending.
 
 ### Missing config and exit code
 
@@ -155,13 +158,14 @@ schema with a backward-compatible baseline evolution plan.
 > Explicit ENOENT now fails closed with exit 2, while implicit discovery retains
 > defaults. EACCES and other read failures receive distinct diagnostics. Tests
 > cover all four commands and assert exit 2, empty stdout, actionable stderr,
-> and unchanged source. Ready to resolve after CI.
+> and unchanged source. CI is green on the current head.
 
 ### Configuration matrix
 
 > Added the requested malformed/schema/provider cases across scan, audit,
 > validate, and migrate, plus missing, valid, and unreadable explicit configs.
-> Machine-readable modes emit empty stdout on failure. Ready to resolve after CI.
+> Machine-readable modes emit empty stdout on failure. CI is green on the
+> current head.
 
 ### Estimate HTML and release notes
 
@@ -169,13 +173,17 @@ schema with a backward-compatible baseline evolution plan.
 > positive floor is configured. Tests cover one safe call, one manual call,
 > mixed/larger inputs, positive/zero/invalid floors, JSON consistency, and
 > low<=high. CHANGELOG records the exit-code, provenance, unchanged risk policy,
-> estimate, additive JSON, and flaglint-go parity effects. Ready to resolve.
+> estimate, additive JSON, and flaglint-go parity effects.
 
-## Merge recommendation
+## Current merge status
 
-**APPROVE FOR MERGE**
+The code review found no remaining blocking implementation defect in this PR.
+The provenance model concern is a documented deferral, not a completed fix;
+the independent reviewer must confirm whether that scope is acceptable. The PR
+description and review thread should be updated/resolved only after that
+confirmation. GitHub currently reports all required checks passing, but the PR
+is not merge-ready while a conversation remains unresolved and reviewer
+confirmation is pending.
 
-Before merge, push the signed-off commits and require the normal DCO, Node 20,
-Node 22, package, dependency-review, and PR-title checks on the new head. The
-separate baseline collision P0 must be filed and prioritized, but it is not a
-regression from PR #233.
+The separate baseline fingerprint collision described above predates this PR
+and is outside its change scope; it should be tracked independently.
