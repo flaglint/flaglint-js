@@ -204,6 +204,9 @@ export function formatAuditHtml(report: AuditReport, options?: AuditRenderOption
         return `<tr><td>${esc(item.label)}${callsLabel}</td><td>${item.hoursLow}h</td><td>${item.hoursHigh}h</td><td style="color:var(--muted);font-size:.8em">${esc(item.basis)}</td></tr>`;
       }).join("\n        ");
       const { assumptions } = est;
+      const minimumEstimateRow = assumptions.minimumHours > 0
+        ? `<tr><td>Minimum estimate</td><td>${assumptions.minimumHours}h</td></tr>`
+        : "";
       estimateSection = `
   <h2>Estimated Migration Effort</h2>
   <div class="estimate-block">
@@ -223,7 +226,7 @@ export function formatAuditHtml(report: AuditReport, options?: AuditRenderOption
           <tr><td>Automatable call</td><td>${assumptions.automationHoursPerCall}h</td></tr>
           <tr><td>Manual-review call</td><td>${assumptions.manualReviewHoursPerCall}h</td></tr>
           <tr><td>Validation</td><td>${assumptions.validationMultiplier * 100}% of migration work</td></tr>
-          <tr><td>Minimum estimate</td><td>${assumptions.minimumHours}h</td></tr>
+          ${minimumEstimateRow}
         </tbody>
       </table>
       <p style="margin-top:.5rem;color:var(--muted)">These are configurable planning heuristics, not observed industry benchmarks.</p>

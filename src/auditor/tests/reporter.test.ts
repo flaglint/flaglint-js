@@ -238,6 +238,17 @@ describe("coverage — estimate options", () => {
     expect(html).toContain("Estimated Migration Effort");
     expect(html).toContain("estimate-total");
     expect(html).toContain("4h");
+    expect(html).toContain("Minimum estimate");
+  });
+
+  it("HTML omits the minimum-estimate row when the configured floor is zero", () => {
+    const estimate = {
+      ...mockEstimate,
+      assumptions: { ...mockEstimate.assumptions, minimumHours: 0 },
+    };
+    const html = formatAuditHtml(makeReport(), { estimate });
+    expect(html).not.toContain("Minimum estimate");
+    expect(html).not.toContain("Minimum estimate</td><td>0h");
   });
 
   it("HTML estimate shows N/A when estimate is null", () => {

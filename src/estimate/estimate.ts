@@ -49,6 +49,9 @@ export function computeEstimate(
   if (readiness.grade === "not-applicable") return null;
 
   const assumptions: EstimationAssumptions = { ...DEFAULT_ASSUMPTIONS, ...overrides };
+  if (!Number.isFinite(assumptions.minimumHours) || assumptions.minimumHours < 0) {
+    throw new RangeError("minimumHours must be a finite, non-negative number");
+  }
   const { automatableCalls, manualReviewCalls } = readiness;
 
   const automationLow = automatableCalls * assumptions.automationHoursPerCall;

@@ -68,7 +68,10 @@ function scoreFlag(
   if (usages.some((u) => u.stalenessSignals.length > 0)) {
     highReasons.push("stale signal");
   }
-  if (usages.some((u) => u.isWrapper === true)) {
+  // Preserve the established risk policy: wrapper provenance is reported for
+  // every wrapper usage, but only dynamic wrapper calls add the high-risk
+  // "wrapper usage" reason. Static wrapper calls keep their prior risk tier.
+  if (usages.some((u) => u.isWrapper === true && u.isDynamic)) {
     if (!highReasons.includes("wrapper usage")) {
       highReasons.push("wrapper usage");
     }
