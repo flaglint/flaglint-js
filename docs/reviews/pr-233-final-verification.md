@@ -11,11 +11,12 @@ manual-only migration files are filtered before binding checks. The broader
 `detectedVia` provenance model is deferred to #228; Jacob's acceptance of that
 scope decision is still pending.
 
-This report was refreshed against PR head
-`11d029159cd2457045ea275dfb8fdfe5b3aefa0e` on 2026-11-21. That commit is
-pushed to `fix/232-real-world-cli-consistency`. This is an implementation
-review record, not an independent approval; the PR remains open and GitHub
-reports a conversation-resolution blocker.
+The implementation evidence below was gathered against
+`11d029159cd2457045ea275dfb8fdfe5b3aefa0e`. This report was then updated in
+documentation-only commit `cba91f7bd4985d98ddf4f705f12dbb746a1d5107`, pushed to
+`fix/232-real-world-cli-consistency`. This is an implementation review record,
+not an independent approval; the PR remains open and GitHub reports a
+conversation-resolution blocker.
 
 ## Branch and working state
 
@@ -177,13 +178,16 @@ schema with a backward-compatible baseline evolution plan.
 
 ## Current merge status
 
-The code review found no remaining blocking implementation defect in this PR.
+The code review found no remaining blocking implementation defect in the
+implementation evaluated at `11d0291`.
 The provenance model concern is a documented deferral, not a completed fix;
 the independent reviewer must confirm whether that scope is acceptable. The PR
 description and review thread should be updated/resolved only after that
 confirmation. GitHub currently reports all required checks passing, but the PR
 is not merge-ready while a conversation remains unresolved and reviewer
-confirmation is pending.
+confirmation is pending. The documentation-only head `cba91f7` has a fresh CI
+run in progress; the passing results above are from implementation head
+`11d0291`.
 
 The separate baseline fingerprint collision described above predates this PR
 and is outside its change scope; it should be tracked independently.
