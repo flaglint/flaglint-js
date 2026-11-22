@@ -11,9 +11,9 @@ longer advertises a zero-hour floor, manual-only migration files are filtered
 before binding checks, and release notes describe the compatibility impact.
 
 The public branch was evaluated at `4f3c0cd5fb140a2f9a5261e926a47b3c3df7f3d2`.
-The signed-off correction commit evaluated here is
-`1032fa26382963c9f369c9a758039608b7a84ea9` with tree
-`9d1cc3893fb35807ec6b87153191cfe81388b5fa`. It has not been pushed.
+The final signed-off local code commit evaluated here is
+`596ee86ea3fc12585d3ed77982da4b12f0c5c8fb` with tree
+`bf3f0fcc8f87428091d8ee947504c5c9623f60e8`. It has not been pushed.
 
 ## Branch and working state
 
@@ -21,7 +21,7 @@ The signed-off correction commit evaluated here is
 |---|---|---|
 | Branch | PASS | `fix/232-real-world-cli-consistency` |
 | Base | PASS | `origin/main` at `b85599fec7aab9d9af79e018b3e2df3013fc0dd6` |
-| Signed-off correction commit | PASS | `1032fa26382963c9f369c9a758039608b7a84ea9` |
+| Signed-off correction commits | PASS | `1032fa2`, `466d5b2`, and `596ee86` |
 | Push/merge/release | NOT RUN | Not authorized |
 | Lint | NOT APPLICABLE | Repository has no lint script |
 
