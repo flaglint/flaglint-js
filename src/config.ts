@@ -69,7 +69,7 @@ export async function loadConfig(configPath?: string): Promise<FlagLintConfig> {
     try {
       text = await readFile(full, "utf8");
     } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code;
+      const code = (err as { code?: unknown }).code;
       if (code === "ENOENT" && configPath === undefined) continue;
       if (code === "ENOENT") {
         throw new Error(`Configuration file not found: ${candidate}`);

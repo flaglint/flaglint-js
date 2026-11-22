@@ -47,6 +47,13 @@ The complete PR changes:
 - migration early automatable filtering and regression coverage;
 - `CHANGELOG.md` and this verification report.
 
+The PR #231 merge-order simulation exposed one type-graph compatibility issue:
+the Codemod sandbox excludes Node ambient types, while `src/types.ts` reaches
+`src/config.ts`. The filesystem error code cast now uses the equivalent local
+structural type `{ code?: unknown }` instead of `NodeJS.ErrnoException`. Runtime
+behavior is unchanged; the combined Codemod typecheck now passes without
+weakening its sandbox type boundary.
+
 `FlagUsage.isWrapper?: true` remains additive and only appears for configured
 wrappers. Static wrapper risk semantics remain unchanged. Fingerprints remain
 the ADR 007 schema and `callType` remains `variation` for wrappers per ADR 009.
@@ -67,6 +74,7 @@ the ADR 007 schema and `callType` remains `variation` for wrappers per ADR 009.
 | Wrapper risk matrix | PASS | direct/wrapper, static/dynamic, mixed, duplicate key, alias |
 | Estimate matrix | PASS | empty, safe, manual, mixed, positive/zero/invalid floor, large fixture |
 | `git diff --check` | PASS | No whitespace errors |
+| Combined PR #231 Codemod type graph | PASS | Structural errno typing avoids a Node ambient-type dependency |
 
 Coverage:
 
