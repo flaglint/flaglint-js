@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import {
@@ -81,12 +83,21 @@ describe("computeEstimate — core algorithm", () => {
     expect(est.hoursHigh).toBe(43.9);
   });
 
-  it("minimumHours floors both totals when call count is very small", () => {
-    // 1 automatable call: rawLow≈0.3, rawHigh≈0.5 — both below minimumHours=4
+  it("preserves a useful range when call count is very small", () => {
+    // 1 automatable call: rawLow=0.325, rawHigh=0.4875
     const r = makeReadiness({ automatableCalls: 1, manualReviewCalls: 0, grade: "ready", score: 100 });
     const est = computeEstimate(r)!;
-    expect(est.hoursLow).toBe(4);
-    expect(est.hoursHigh).toBe(4);
+    expect(est.hoursLow).toBe(0.3);
+    expect(est.hoursHigh).toBe(0.5);
+    expect(est.hoursHigh).toBeGreaterThan(est.hoursLow);
+  });
+
+  it("preserves a useful range for one manual-review call", () => {
+    const r = makeReadiness({ automatableCalls: 0, manualReviewCalls: 1, grade: "complex", score: 0 });
+    const est = computeEstimate(r)!;
+    expect(est.hoursLow).toBe(2);
+    expect(est.hoursHigh).toBe(3.9);
+    expect(est.hoursLow).toBeLessThanOrEqual(est.hoursHigh);
   });
 
   it("minimumHours only floors — does not cap large estimates", () => {
@@ -143,6 +154,15 @@ describe("computeEstimate — assumptions", () => {
     expect(est.hoursLow).toBe(8);
     expect(est.hoursHigh).toBe(8);
   });
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid minimumHours override %s",
+    (minimumHours) => {
+      expect(() => computeEstimate(makeReadiness(), { minimumHours })).toThrow(
+        /finite, non-negative/
+      );
+    }
+  );
 });
 
 // ── Breakdown ─────────────────────────────────────────────────────────────────
@@ -221,7 +241,7 @@ describe("computeEstimate — cost projection", () => {
   });
 
   it("costHigh > costLow when enough calls to exceed minimumHours", () => {
-    // 10 automatable with default 0.25h: rawLow=6.5 > 4, rawHigh=9.8
+    // 10 automatable with default 0.25h: rawLow=3.25, rawHigh=4.875.
     const r = makeReadiness({ automatableCalls: 10, manualReviewCalls: 0, grade: "ready", score: 100 });
     const est = computeEstimate(r, undefined, 100)!;
     expect(est.costHigh).toBeGreaterThan(est.costLow!);
@@ -263,12 +283,18 @@ describe("audit --effort-estimate CLI", () => {
     expect(r.stderr).toContain("N/A");
   });
 
-  it("--format json with --effort-estimate includes estimate key", () => {
-    const r = cli("audit", "--format", "json", "--effort-estimate", "--config", ENTERPRISE_CONFIG, ENTERPRISE_SRC);
-    expect(r.status).toBe(0);
-    const parsed = JSON.parse(r.stdout) as Record<string, unknown>;
-    expect(parsed).toHaveProperty("estimate");
-    expect(parsed.estimate).not.toBeNull();
+  it("--format json with --effort-estimate includes estimate key", async () => {
+    const temp = await mkdtemp(join(tmpdir(), "flaglint-estimate-json-test-"));
+    const output = join(temp, "audit.json");
+    try {
+      const r = cli("audit", "--format", "json", "--output", output, "--effort-estimate", "--config", ENTERPRISE_CONFIG, ENTERPRISE_SRC);
+      expect(r.status).toBe(0);
+      const parsed = JSON.parse(await readFile(output, "utf8")) as Record<string, unknown>;
+      expect(parsed).toHaveProperty("estimate");
+      expect(parsed.estimate).not.toBeNull();
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
   });
 
   it("--format json WITHOUT --effort-estimate has no estimate key", () => {
@@ -286,12 +312,18 @@ describe("audit --effort-estimate CLI", () => {
     expect(parsed.estimate).toBeNull();
   });
 
-  it("enterprise demo --effort-estimate produces revised default hours (22.8h – 43.9h)", () => {
-    const r = cli("audit", "--format", "json", "--effort-estimate", "--config", ENTERPRISE_CONFIG, ENTERPRISE_SRC);
-    expect(r.status).toBe(0);
-    const parsed = JSON.parse(r.stdout) as { estimate: { hoursLow: number; hoursHigh: number } };
-    expect(parsed.estimate.hoursLow).toBe(22.8);
-    expect(parsed.estimate.hoursHigh).toBe(43.9);
+  it("enterprise demo --effort-estimate produces revised default hours (22.8h – 43.9h)", async () => {
+    const temp = await mkdtemp(join(tmpdir(), "flaglint-estimate-test-"));
+    const output = join(temp, "audit.json");
+    try {
+      const r = cli("audit", "--format", "json", "--output", output, "--effort-estimate", "--config", ENTERPRISE_CONFIG, ENTERPRISE_SRC);
+      expect(r.status).toBe(0);
+      const parsed = JSON.parse(await readFile(output, "utf8")) as { estimate: { hoursLow: number; hoursHigh: number } };
+      expect(parsed.estimate.hoursLow).toBe(22.8);
+      expect(parsed.estimate.hoursHigh).toBe(43.9);
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
   });
 
   it("estimate section appears before Flag Debt Inventory in markdown", () => {

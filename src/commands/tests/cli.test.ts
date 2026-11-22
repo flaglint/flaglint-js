@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { spawnSync } from "child_process";
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync } from "fs";
+import { chmodSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync } from "fs";
 import { join, dirname } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
@@ -45,6 +45,77 @@ describe("CLI — exit codes", () => {
     const r = cli("scan", "--format", "bogus", FIXTURES);
     expect(r.status).toBe(2);
   });
+
+  const configFailures = [
+    { name: "missing explicit config", file: null, stderr: "Configuration file not found" },
+    { name: "malformed JSON", file: '{"include":[}', stderr: "Error reading" },
+    { name: "schema-invalid config", file: '{"include":1}', stderr: "Error in" },
+    { name: "unsupported provider", file: '{"provider":"unleash"}', stderr: "not supported" },
+  ] as const;
+  const configCommands = [
+    { name: "scan", args: (dir: string) => ["scan", dir, "--format", "json"] },
+    { name: "audit", args: (dir: string) => ["audit", dir, "--format", "json"] },
+    { name: "validate", args: (dir: string) => ["validate", dir, "--format", "sarif"] },
+    { name: "migrate", args: (dir: string) => ["migrate", dir, "--dry-run"] },
+  ] as const;
+
+  for (const failure of configFailures) {
+    for (const command of configCommands) {
+      it(`${command.name} exits 2 with empty stdout for ${failure.name}`, () => {
+        const source = "export const value = true;";
+        const dir = makeTmpDir({ "flag.ts": source });
+        const configPath = join(dir, "explicit-config.json");
+        if (failure.file !== null) writeFileSync(configPath, failure.file, "utf8");
+
+        const r = cli(...command.args(dir), "--config", configPath);
+
+        expect(r.status).toBe(2);
+        expect(r.stdout).toBe("");
+        expect(r.stderr).toContain(failure.stderr);
+        expect(r.stderr).toContain("explicit-config.json");
+        expect(readFileSync(join(dir, "flag.ts"), "utf8")).toBe(source);
+      });
+    }
+  }
+
+  for (const command of configCommands) {
+    it(`${command.name} executes normally with a valid explicit config`, () => {
+      const source = "export const value = true;";
+      const dir = makeTmpDir({
+        "flag.ts": source,
+        "explicit-config.json": '{"include":["**/*.ts"]}',
+      });
+      const r = cli(
+        ...command.args(dir),
+        "--config",
+        join(dir, "explicit-config.json")
+      );
+      expect(r.status).toBe(0);
+      expect(r.stderr).not.toContain("Configuration file");
+      expect(readFileSync(join(dir, "flag.ts"), "utf8")).toBe(source);
+    });
+  }
+
+  it.runIf(process.platform !== "win32")(
+    "exits 2 with an accurate diagnostic when an explicit config is unreadable",
+    () => {
+      const dir = makeTmpDir({
+        "flag.ts": "export const value = true;",
+        "unreadable.json": "{}",
+      });
+      const configPath = join(dir, "unreadable.json");
+      chmodSync(configPath, 0o000);
+      try {
+        const r = cli("scan", dir, "--format", "json", "--config", configPath);
+        expect(r.status).toBe(2);
+        expect(r.stdout).toBe("");
+        expect(r.stderr).toContain("Permission denied reading configuration file");
+        expect(r.stderr).toContain("unreadable.json");
+      } finally {
+        chmodSync(configPath, 0o600);
+      }
+    }
+  );
 
   it("exits 0 when stale flags are found (scan is inventory, not enforcement)", () => {
     // FIXTURES contains old-checkout and temp-debug-mode — both stale by keyword.

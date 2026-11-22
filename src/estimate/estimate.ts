@@ -15,7 +15,7 @@ export const DEFAULT_ASSUMPTIONS: EstimationAssumptions = {
   automationHoursPerCall: 0.25,
   manualReviewHoursPerCall: 1.5,
   validationMultiplier: 0.3,
-  minimumHours: 4,
+  minimumHours: 0,
 };
 
 export interface EstimateBreakdownItem {
@@ -49,6 +49,9 @@ export function computeEstimate(
   if (readiness.grade === "not-applicable") return null;
 
   const assumptions: EstimationAssumptions = { ...DEFAULT_ASSUMPTIONS, ...overrides };
+  if (!Number.isFinite(assumptions.minimumHours) || assumptions.minimumHours < 0) {
+    throw new RangeError("minimumHours must be a finite, non-negative number");
+  }
   const { automatableCalls, manualReviewCalls } = readiness;
 
   const automationLow = automatableCalls * assumptions.automationHoursPerCall;

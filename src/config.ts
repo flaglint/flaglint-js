@@ -1,4 +1,4 @@
-import { readFile, access } from "fs/promises";
+import { readFile } from "fs/promises";
 import { resolve } from "path";
 import { z, ZodError } from "zod";
 
@@ -65,15 +65,24 @@ export async function loadConfig(configPath?: string): Promise<FlagLintConfig> {
 
   for (const candidate of candidates) {
     const full = resolve(candidate);
+    let text: string;
     try {
-      await access(full);
-    } catch {
-      continue;
+      text = await readFile(full, "utf8");
+    } catch (err) {
+      const code = (err as { code?: unknown }).code;
+      if (code === "ENOENT" && configPath === undefined) continue;
+      if (code === "ENOENT") {
+        throw new Error(`Configuration file not found: ${candidate}`);
+      }
+      if (code === "EACCES") {
+        throw new Error(`Permission denied reading configuration file: ${candidate}`);
+      }
+      throw new Error(`Cannot read configuration file ${candidate}: ${String(err)}`);
     }
 
     let raw: unknown;
     try {
-      raw = JSON.parse(await readFile(full, "utf8"));
+      raw = JSON.parse(text);
     } catch (err) {
       throw new Error(`Error reading ${candidate}: ${String(err)}`);
     }

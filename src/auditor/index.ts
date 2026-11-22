@@ -68,7 +68,10 @@ function scoreFlag(
   if (usages.some((u) => u.stalenessSignals.length > 0)) {
     highReasons.push("stale signal");
   }
-  if (usages.some((u) => u.callType === "variation" && u.isDynamic)) {
+  // Preserve the established risk policy: wrapper provenance is reported for
+  // every wrapper usage, but only dynamic wrapper calls add the high-risk
+  // "wrapper usage" reason. Static wrapper calls keep their prior risk tier.
+  if (usages.some((u) => u.isWrapper === true && u.isDynamic)) {
     if (!highReasons.includes("wrapper usage")) {
       highReasons.push("wrapper usage");
     }
@@ -185,7 +188,7 @@ export function buildAuditReport(
     dynamicKeys: scanResult.usages.filter((u) => u.isDynamic).length,
     detailEvaluations: inventoryItems.filter((i) => i.manualReviewReason === "detail-method").length,
     bulkCalls: inventoryItems.filter((i) => i.manualReviewReason === "bulk-inventory-call").length,
-    wrapperUsages: scanResult.usages.filter((u) => u.callType === "variation").length,
+    wrapperUsages: scanResult.usages.filter((u) => u.isWrapper === true).length,
     staleSignals,
     safelyAutomatable: inventoryItems.filter((i) => i.safelyAutomatable).length,
     manualReview: inventoryItems.filter((i) => !i.safelyAutomatable).length,

@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Explicit `--config <path>` failures now fail closed with exit code `2` for
+  `scan`, `audit`, `validate`, and `migrate`. Missing files, malformed JSON,
+  schema-invalid configuration, unsupported providers, and other read errors
+  no longer fall back to defaults or appear as successful policy runs.
+- Wrapper provenance is now reported from scanner evidence instead of inferring
+  it from `callType`. Direct dynamic SDK calls are no longer mislabeled as
+  wrapper usage. Static wrapper calls retain their existing risk tier; this
+  correction does not expand the high-risk policy.
+- `migrate --apply` no longer reports missing OpenFeature setup for files whose
+  findings are all already classified for manual review.
+- Small-repository effort estimates now use the calculated range instead of an
+  unconditional four-hour floor. HTML omits the minimum-estimate row when the
+  configured floor is zero. Estimates remain directional planning heuristics,
+  not guaranteed engineering hours.
+
+### Compatibility
+
+- `FlagUsage.isWrapper?: true` is an additive JSON field emitted only for
+  configured-wrapper findings. Existing fields, fingerprints, and `callType`
+  values are unchanged. A broader always-present provenance model is deferred
+  to the shared detection work tracked by issue #228.
+- The exit-code and estimate corrections are required parity behavior for
+  `flaglint-go` under ADR 010; no changes to the separate Go repository are
+  included here.
+
 ## [1.1.0] — 2026-07-01
 
 ### Summary

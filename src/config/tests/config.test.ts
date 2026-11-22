@@ -25,8 +25,8 @@ afterEach(() => {
 });
 
 describe("loadConfig — defaults", () => {
-  it("returns defaults when config path does not exist", async () => {
-    const config = await loadConfig("/nonexistent/flaglint-config-xyz.json");
+  it("returns defaults when implicit discovery finds no config", async () => {
+    const config = await loadConfig();
     expect(config.provider).toBe("launchdarkly");
     expect(config.minFileCount).toBe(0);
     expect(config.outputDir).toBe(".");
@@ -35,18 +35,30 @@ describe("loadConfig — defaults", () => {
   });
 
   it("default include contains ts/tsx/js/jsx glob", async () => {
-    const config = await loadConfig("/nonexistent/config.json");
+    const config = await loadConfig();
     expect(config.include.some((p) => p.includes("{ts,tsx,js,jsx}"))).toBe(true);
   });
 
   it("default exclude contains node_modules pattern", async () => {
-    const config = await loadConfig("/nonexistent/config.json");
+    const config = await loadConfig();
     expect(config.exclude.some((p) => p.includes("node_modules"))).toBe(true);
   });
 
   it("reportTitle is undefined by default", async () => {
-    const config = await loadConfig("/nonexistent/config.json");
+    const config = await loadConfig();
     expect(config.reportTitle).toBeUndefined();
+  });
+});
+
+describe("loadConfig — explicit path failures", () => {
+  it("fails closed when an explicit config path does not exist", async () => {
+    await expect(loadConfig("/nonexistent/flaglint-config-xyz.json")).rejects.toThrow(
+      /Configuration file not found/
+    );
+  });
+
+  it("does not misreport a non-file path as missing", async () => {
+    await expect(loadConfig(tmpdir())).rejects.toThrow(/Cannot read configuration file/);
   });
 });
 
